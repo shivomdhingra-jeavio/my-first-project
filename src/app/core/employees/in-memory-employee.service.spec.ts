@@ -131,6 +131,22 @@ describe('InMemoryEmployeeService', () => {
       ).length,
     ).toBe(1);
   });
+  it('keeps only the seven employee fields', async () => {
+    const extra = { ...draft(), note: 'private' } as EmployeeDraft;
+    const created = await firstValueFrom(service.create(extra));
+    expect(Object.keys(created).sort()).toEqual([
+      'department',
+      'email',
+      'firstName',
+      'hireDate',
+      'id',
+      'jobTitle',
+      'lastName',
+      'status',
+    ]);
+    const updated = await firstValueFrom(service.update(created.id, extra));
+    expect('note' in updated).toBeFalse();
+  });
   it('the error classes carry fixed messages and their own names', () => {
     expect(new DuplicateEmailError().message).toBe('Another employee already uses this email.');
     expect(new DuplicateEmailError().name).toBe('DuplicateEmailError');

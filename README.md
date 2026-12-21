@@ -4,7 +4,7 @@ My first project (Agentic SDLC)
 
 ## Employee Management app shell
 
-An Angular 15 single-page app that provides the shell for employee management: a header, a side navigation (Employees), a router outlet, an Employees page listing every employee in a searchable, filterable, sortable, paged table, a "Page not found" page, and a swappable employee data service backed by 8 made-up sample employees. Nothing is saved and nothing is loaded from other websites.
+An Angular 15 single-page app that provides the shell for employee management: a header, a side navigation (Employees), a router outlet, an Employees page listing every employee in a searchable, filterable, sortable, paged table, a "Page not found" page, and a swappable employee data service backed by 8 made-up sample employees. Employees can be added and edited; changes last until the page is reloaded (nothing is written to browser storage, and the 8 sample employees return on reload). Nothing is loaded from other websites.
 
 ## Prerequisites
 
@@ -42,22 +42,36 @@ npm run build         # production build into dist/
 - 5 rows per page (choices 5, 10, 20). Changing the search, a filter, the sort or the page size returns to the first page.
 - "No employees found" is shown when nothing matches.
 - The search and filters are not kept in the address bar.
+- An "Add employee" button above the list opens the Add page.
+- An Actions column has an "Edit" button on every row that opens that employee's Edit page.
+- After a save, the list opens on the page holding the saved employee and highlights the row for a few seconds.
+
+## Add and edit an employee
+
+- Pages: `/employees/new` (Add employee) and `/employees/:id/edit` (Edit employee, pre-filled). An unknown or invalid id shows "Employee not found" with a link back to the list.
+- Seven fields, all required: First name, Last name, Email, Department (Engineering, Finance, People or Sales), Job title, Hire date (past or future) and Status (Active by default on Add).
+- Text is trimmed and spaces-only counts as empty. Maximum lengths: names 50, job title 100, email 254. Email must look like name@domain.tld.
+- Errors show under each field on leaving it; Save with errors shows them all, focuses the first and saves nothing.
+- The email must be unique among employees: the check ignores case and surrounding spaces, is done on Save and excludes the employee being edited.
+- Cancel returns to the list without a prompt. A successful save shows "Employee added" or "Changes saved" and returns to the list.
 
 ## Layout of `src/app/`
 
 - `app.component.*`, `app.config.ts`, `app.routes.ts`: the shell (toolbar, side navigation, router outlet), providers and routes
-- `core/employees/`: the `Employee` model, the abstract `EmployeeService`, the in-memory implementation and its seed data
+- `core/employees/`: the `Employee` model, the abstract `EmployeeService`, the in-memory implementation, its seed data and `employee-errors.ts` (`DuplicateEmailError`, `EmployeeNotFoundError`)
 - `core/page-title.strategy.ts`: tab titles (`<page> | Employee Management`)
-- `employees/`: the Employees page (lazy-loaded) and `employee-list-rules.ts`, its plain matching, sorting and label rules
+- `employees/`: the Employees page (lazy-loaded) and `employee-list-rules.ts`, its plain matching, sorting and label rules; `employee-form-rules.ts` and `employee-form-validators.ts` (form rules and validators); `employee-form.component.*` (the shared form); `add-employee-page.component.*` and `edit-employee-page.component.*` (the two lazy-loaded pages)
 - `not-found/`: the "Page not found" page (lazy-loaded)
 
 ## Swapping the data source
 
-Components depend on the abstract class `EmployeeService`. To use another source (for example an HTTP one), write a class that extends `EmployeeService` and change the provider in `src/app/app.config.ts`:
+Components depend on the abstract class `EmployeeService`, which has four methods: `getAll()`, `getById(id)`, `create(draft)` and `update(id, draft)`. To use another source (for example an HTTP one), write a class that extends `EmployeeService` and change the provider in `src/app/app.config.ts`:
 
 ```ts
 { provide: EmployeeService, useClass: MyHttpEmployeeService }
 ```
+
+A backend must: answer a duplicate email with HTTP 409 (mapped to `DuplicateEmailError`), answer an unknown id with 404 (mapped to `null` from `getById` and `EmployeeNotFoundError` from `update`), and keep a unique constraint on email.
 
 The Employees page loads the whole list through `getAll()` and filters, sorts and pages it in the browser, so a backend that can't return every employee at once also needs this page reworked to page at the server (design TKT-2, D1).
 

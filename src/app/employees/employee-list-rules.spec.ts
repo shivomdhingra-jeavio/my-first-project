@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- test helpers assert elements exist */
 import { EMPLOYEE_SEED } from '../core/employees/employee-seed';
 import { Employee } from '../core/employees/employee.model';
 import {

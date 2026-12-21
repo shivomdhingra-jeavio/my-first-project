@@ -5,6 +5,20 @@ import { DuplicateEmailError, EmployeeNotFoundError } from './employee-errors';
 import { Employee, EmployeeDraft } from './employee.model';
 import { EmployeeService } from './employee.service';
 
+/** Keeps exactly the seven employee fields, whatever else the caller passed. */
+function toEmployee(id: number, d: EmployeeDraft): Employee {
+  return {
+    id,
+    firstName: d.firstName,
+    lastName: d.lastName,
+    email: d.email,
+    department: d.department,
+    jobTitle: d.jobTitle,
+    hireDate: d.hireDate,
+    status: d.status,
+  };
+}
+
 @Injectable()
 export class InMemoryEmployeeService extends EmployeeService {
   // Working copy of the seed for the life of the page (DATA-03: lost on reload, never stored).
@@ -27,7 +41,7 @@ export class InMemoryEmployeeService extends EmployeeService {
         return throwError(() => new DuplicateEmailError());
       }
       const id = this.employees.reduce((max, e) => Math.max(max, e.id), 0) + 1;
-      const created: Employee = { ...draft, id };
+      const created = toEmployee(id, draft);
       this.employees.push(created);
       return of({ ...created });
     });
@@ -42,7 +56,7 @@ export class InMemoryEmployeeService extends EmployeeService {
       if (this.hasEmail(draft.email, id)) {
         return throwError(() => new DuplicateEmailError());
       }
-      const updated: Employee = { ...draft, id };
+      const updated = toEmployee(id, draft);
       this.employees[index] = updated;
       return of({ ...updated });
     });
