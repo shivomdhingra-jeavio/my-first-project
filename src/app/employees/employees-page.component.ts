@@ -1,12 +1,21 @@
 import { AsyncPipe, NgFor, NgIf } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnDestroy, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  inject,
+  OnDestroy,
+  ViewChild,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSort, MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { Router, RouterLink } from '@angular/router';
 import {
   catchError,
   combineLatest,
@@ -30,8 +39,10 @@ import {
   EmployeeSortOption,
   listDepartments,
   matchesEmployeeFilter,
+  pageIndexOfEmployee,
   PAGE_SIZE_OPTIONS,
   resultCountMessage,
+  savedEmployeeIdFrom,
   SEARCH_DEBOUNCE_MS,
   sortEmployees,
   sortOptionFor,
@@ -55,6 +66,8 @@ type EmployeeListView = { status: 'loaded'; departments: string[] } | { status: 
     MatTableModule,
     MatSortModule,
     MatPaginatorModule,
+    MatButtonModule,
+    RouterLink,
   ],
   templateUrl: './employees-page.component.html',
   styleUrls: ['./employees-page.component.scss'],
@@ -62,8 +75,11 @@ type EmployeeListView = { status: 'loaded'; departments: string[] } | { status: 
 })
 export class EmployeesPageComponent implements OnDestroy {
   private readonly employeeService = inject(EmployeeService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  /** Set when arriving from a save: that employee's page is opened and the row highlighted. */
+  readonly savedEmployeeId: number | null;
 
-  readonly displayedColumns = ['name', 'email', 'department', 'jobTitle', 'status'];
+  readonly displayedColumns = ['name', 'email', 'department', 'jobTitle', 'status', 'actions'];
   readonly defaultPageSize = DEFAULT_PAGE_SIZE;
   readonly pageSizeOptions = [...PAGE_SIZE_OPTIONS];
   readonly statusLabel = statusLabel;
@@ -100,6 +116,11 @@ export class EmployeesPageComponent implements OnDestroy {
   private readonly filterSubscription: Subscription;
 
   constructor() {
+    // history.state only when there is no current navigation, so a reload or Back never re-highlights an old save.
+    const navigation = inject(Router).getCurrentNavigation();
+    this.savedEmployeeId = savedEmployeeIdFrom(
+      navigation ? navigation.extras.state : history.state,
+    );
     this.dataSource.sortData = (data, sort) =>
       sortEmployees(data, sortOptionFor(sort.active, sort.direction));
     this.dataSource.filterPredicate = (employee) =>
@@ -135,6 +156,8 @@ export class EmployeesPageComponent implements OnDestroy {
 
   @ViewChild(MatPaginator) set paginator(paginator: MatPaginator | undefined) {
     this.paginatorRef = paginator;
+    // Set the page before the data source reads it.
+    this.openSavedEmployeePage(paginator);
     this.dataSource.paginator = paginator ?? null;
   }
 
@@ -161,6 +184,21 @@ export class EmployeesPageComponent implements OnDestroy {
   onSortChange(sort: Sort): void {
     this.sortControl.setValue(sortOptionFor(sort.active, sort.direction));
     this.paginatorRef?.firstPage();
+  }
+
+  private openSavedEmployeePage(paginator: MatPaginator | undefined): void {
+    if (!paginator || this.savedEmployeeId === null || this.dataSource.data.length === 0) {
+      return;
+    }
+    const pageIndex = pageIndexOfEmployee(
+      this.dataSource.data,
+      this.savedEmployeeId,
+      DEFAULT_PAGE_SIZE,
+    );
+    if (pageIndex !== null) {
+      paginator.pageIndex = pageIndex;
+      this.cdr.markForCheck();
+    }
   }
 
   private applyFilter(filter: EmployeeListFilter): void {

@@ -1,4 +1,6 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- test helpers assert elements exist */
 import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Observable, of, throwError } from 'rxjs';
 import { EMPLOYEE_SEED } from '../core/employees/employee-seed';
@@ -17,10 +19,20 @@ function settle(fixture: PageFixture): void {
   fixture.detectChanges();
 }
 function createPage(employees$: Observable<Employee[]> = of(seed())) {
-  const service: EmployeeService = { getAll: () => employees$ };
+  const unused = () => throwError(() => new Error('not used'));
+  const service: EmployeeService = {
+    getAll: () => employees$,
+    getById: unused,
+    create: unused,
+    update: unused,
+  };
   TestBed.configureTestingModule({
     imports: [EmployeesPageComponent],
-    providers: [provideNoopAnimations(), { provide: EmployeeService, useValue: service }],
+    providers: [
+      provideNoopAnimations(),
+      provideRouter([]),
+      { provide: EmployeeService, useValue: service },
+    ],
   });
   const fixture = TestBed.createComponent(EmployeesPageComponent);
   settle(fixture);
@@ -54,7 +66,7 @@ const pageSizeTrigger = (el: HTMLElement) => {
 };
 
 describe('EmployeesPageComponent', () => {
-  it('shows the heading, the five columns and the first 5 employees by name (AC1)', fakeAsync(() => {
+  it('shows the heading, the six columns and the first 5 employees by name (AC1)', fakeAsync(() => {
     const { el } = createPage();
     expect(text(el.querySelector('h1'))).toBe('Employees');
     expect(Array.from(el.querySelectorAll('th.mat-mdc-header-cell')).map(text)).toEqual([
@@ -63,6 +75,7 @@ describe('EmployeesPageComponent', () => {
       'Department',
       'Job title',
       'Status',
+      'Actions',
     ]);
     expect(names(el)).toEqual([
       'Aisha Khan',
@@ -79,6 +92,7 @@ describe('EmployeesPageComponent', () => {
       'Sales',
       'Sales Operations Analyst',
       'Active',
+      'Edit',
     ]);
     expect(rangeLabel(el)).toBe('1 – 5 of 8');
   }));
@@ -321,4 +335,58 @@ describe('EmployeesPageComponent edge cases', () => {
     expect(rangeLabel(el)).toBe('1 – 1 of 1');
     expect(el.querySelector('[role="alert"]')).toBeNull();
   }));
+
+  describe('Add, Edit and the saved row', () => {
+    const idOf = (firstName: string) => EMPLOYEE_SEED.find((e) => e.firstName === firstName)!.id;
+    afterEach(() => history.replaceState(null, ''));
+
+    it('shows an Add employee link to /employees/new with the loaded list', fakeAsync(() => {
+      const { el } = createPage();
+      const link = Array.from(el.querySelectorAll('a')).find((a) => text(a) === 'Add employee');
+      expect(link?.getAttribute('href')).toBe('/employees/new');
+    }));
+    it('does not show the Add employee link when loading fails', fakeAsync(() => {
+      const { el } = createPage(throwError(() => new Error('test-failure')));
+      expect(
+        Array.from(el.querySelectorAll('a')).some((a) => text(a) === 'Add employee'),
+      ).toBeFalse();
+    }));
+    it('gives every row an Edit link to /employees/<id>/edit labelled with the name', fakeAsync(() => {
+      const { el } = createPage();
+      const link = el.querySelector('tr.mat-mdc-row a')!;
+      expect(link.getAttribute('href')).toBe('/employees/' + idOf('Aisha') + '/edit');
+      expect(link.getAttribute('aria-label')).toBe('Edit Aisha Khan');
+    }));
+    it('arriving with the id of an employee on page 2 opens page 2 with that row highlighted', fakeAsync(() => {
+      history.replaceState({ savedEmployeeId: idOf('Sofia') }, '');
+      const { el } = createPage();
+      expect(rangeLabel(el)).toBe('6 – 8 of 8');
+      const highlighted = el.querySelectorAll('tr.saved-row');
+      expect(highlighted.length).toBe(1);
+      expect(text(highlighted[0].querySelector('td.mat-column-name'))).toBe('Sofia Rossi');
+    }));
+    it('arriving with an id on page 1 highlights that row on page 1', fakeAsync(() => {
+      history.replaceState({ savedEmployeeId: idOf('Maya') }, '');
+      const { el } = createPage();
+      expect(rangeLabel(el)).toBe('1 – 5 of 8');
+      expect(text(el.querySelector('tr.saved-row td.mat-column-name'))).toBe('Maya Patel');
+    }));
+    it('an unknown saved id opens page 1 with no highlighted row', fakeAsync(() => {
+      history.replaceState({ savedEmployeeId: 999 }, '');
+      const { el } = createPage();
+      expect(rangeLabel(el)).toBe('1 – 5 of 8');
+      expect(el.querySelector('.saved-row')).toBeNull();
+    }));
+    it('no navigation state opens page 1 with no highlighted row', fakeAsync(() => {
+      const { el } = createPage();
+      expect(rangeLabel(el)).toBe('1 – 5 of 8');
+      expect(el.querySelector('.saved-row')).toBeNull();
+    }));
+    it('after the jump, changing the search returns to page 1 as before', fakeAsync(() => {
+      history.replaceState({ savedEmployeeId: idOf('Sofia') }, '');
+      const { fixture, el } = createPage();
+      searchFor(fixture, 'example');
+      expect(rangeLabel(el)).toBe('1 – 5 of 8');
+    }));
+  });
 });

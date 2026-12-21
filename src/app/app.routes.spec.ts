@@ -48,4 +48,18 @@ describe('routes', () => {
     await done;
     expect(TestBed.inject(Router).url).toBe('/employees');
   });
+  it('shows the Add employee page at /employees/new with its title', async () => {
+    await harness.navigateByUrl('/employees/new');
+    expect(heading()).toBe('Add employee');
+    expect(TestBed.inject(Title).getTitle()).toBe('Add employee | Employee Management');
+  });
+  it('shows the Edit employee page at /employees/1/edit with its title', async () => {
+    await harness.navigateByUrl('/employees/1/edit');
+    expect(heading()).toBe('Edit employee');
+    expect(TestBed.inject(Title).getTitle()).toBe('Edit employee | Employee Management');
+  });
+  it('still shows Page not found for /employees/1/edit/extra', async () => {
+    await harness.navigateByUrl('/employees/1/edit/extra');
+    expect(heading()).toBe('Page not found');
+  });
 });
