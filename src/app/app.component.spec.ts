@@ -4,8 +4,9 @@ import { MatSidenav } from '@angular/material/sidenav';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { AppComponent } from './app.component';
+import { EmployeeService } from './core/employees/employee.service';
 import { routes } from './app.routes';
 
 describe('AppComponent', () => {
@@ -32,6 +33,7 @@ describe('AppComponent', () => {
       providers: [
         provideRouter(routes),
         provideNoopAnimations(),
+        { provide: EmployeeService, useValue: { getAll: () => of([]) } },
         { provide: BreakpointObserver, useValue: { observe: () => handset.asObservable() } },
       ],
     });
