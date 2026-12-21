@@ -10,3 +10,6 @@ export interface Employee {
   hireDate: string; // ISO date, YYYY-MM-DD
   status: EmployeeStatus;
 }
+
+/** An employee's fields without the id, as submitted by the form. */
+export type EmployeeDraft = Omit<Employee, 'id'>;

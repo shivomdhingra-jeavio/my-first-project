@@ -1,13 +1,30 @@
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom, toArray } from 'rxjs';
+import { firstValueFrom, Observable, toArray } from 'rxjs';
 import { appConfig } from '../../app.config';
 import { EMPLOYEE_SEED } from './employee-seed';
+import { DuplicateEmailError, EmployeeNotFoundError } from './employee-errors';
+import { EmployeeDraft } from './employee.model';
 import { EmployeeService } from './employee.service';
 import { InMemoryEmployeeService } from './in-memory-employee.service';
 
 describe('InMemoryEmployeeService', () => {
   let service: EmployeeService;
   const emissions = (s: EmployeeService) => firstValueFrom(s.getAll().pipe(toArray()));
+  const draft = (overrides: Partial<EmployeeDraft> = {}): EmployeeDraft => ({
+    firstName: 'Zara',
+    lastName: 'Young',
+    email: 'zara.young@example.com',
+    department: 'Finance',
+    jobTitle: 'Accountant',
+    hireDate: '2024-05-06',
+    status: 'active',
+    ...overrides,
+  });
+  const failure = (obs: Observable<unknown>) =>
+    firstValueFrom(obs).then(
+      () => null,
+      (e) => e,
+    );
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: appConfig.providers });
@@ -30,5 +47,94 @@ describe('InMemoryEmployeeService', () => {
     const [a, b] = await Promise.all([emissions(service), emissions(service)]);
     expect(a[0].length).toBe(8);
     expect(b[0].length).toBe(8);
+  });
+
+  it('create returns the draft with id 9 and getAll then lists nine employees including it', async () => {
+    const created = await firstValueFrom(service.create(draft()));
+    expect(created.id).toBe(9);
+    expect(created.email).toBe('zara.young@example.com');
+    expect((await emissions(service))[0].length).toBe(9);
+  });
+  it('create gives each new employee the highest id plus one', async () => {
+    const a = await firstValueFrom(service.create(draft()));
+    const b = await firstValueFrom(service.create(draft({ email: 'other@example.com' })));
+    expect([a.id, b.id]).toEqual([9, 10]);
+  });
+  it('create refuses a duplicate email (exact, different case, surrounding spaces) with DuplicateEmailError and changes nothing', async () => {
+    for (const email of [
+      'maya.patel@example.com',
+      'MAYA.Patel@Example.com',
+      '  maya.patel@example.com ',
+    ]) {
+      expect(await failure(service.create(draft({ email })))).toBeInstanceOf(DuplicateEmailError);
+    }
+    expect((await emissions(service))[0].length).toBe(8);
+  });
+  it('update replaces the record and getAll shows the new value', async () => {
+    const updated = await firstValueFrom(
+      service.update(1, draft({ jobTitle: 'Principal Engineer', email: 'maya.patel@example.com' })),
+    );
+    expect(updated.id).toBe(1);
+    expect(updated.jobTitle).toBe('Principal Engineer');
+    expect((await firstValueFrom(service.getById(1)))?.jobTitle).toBe('Principal Engineer');
+    expect((await emissions(service))[0].find((e) => e.id === 1)?.jobTitle).toBe(
+      'Principal Engineer',
+    );
+  });
+  it("update allows the employee's own email, even in another case", async () => {
+    const updated = await firstValueFrom(
+      service.update(1, draft({ email: 'MAYA.PATEL@example.com' })),
+    );
+    expect(updated.email).toBe('MAYA.PATEL@example.com');
+  });
+  it("update refuses another employee's email with DuplicateEmailError and changes nothing", async () => {
+    expect(
+      await failure(service.update(1, draft({ email: 'liam.chen@example.com' }))),
+    ).toBeInstanceOf(DuplicateEmailError);
+    expect((await firstValueFrom(service.getById(1)))?.email).toBe('maya.patel@example.com');
+  });
+  it('update of an unknown id errors with EmployeeNotFoundError', async () => {
+    expect(await failure(service.update(99, draft()))).toBeInstanceOf(EmployeeNotFoundError);
+  });
+  it('getById returns a copy, or null when no employee has the id', async () => {
+    const found = await firstValueFrom(service.getById(1));
+    expect(found).toEqual(EMPLOYEE_SEED[0]);
+    expect(found).not.toBe(EMPLOYEE_SEED[0]);
+    expect(await firstValueFrom(service.getById(99))).toBeNull();
+  });
+  it('changing a returned or submitted object never changes the store', async () => {
+    const input = draft();
+    const created = await firstValueFrom(service.create(input));
+    created.firstName = 'Changed';
+    input.firstName = 'Changed too';
+    expect((await firstValueFrom(service.getById(9)))?.firstName).toBe('Zara');
+    const fetched = await firstValueFrom(service.getById(1));
+    if (fetched) fetched.firstName = 'Changed';
+    expect((await firstValueFrom(service.getById(1)))?.firstName).toBe(EMPLOYEE_SEED[0].firstName);
+  });
+  it('EMPLOYEE_SEED is unchanged after creates and updates', async () => {
+    await firstValueFrom(service.create(draft()));
+    await firstValueFrom(
+      service.update(1, draft({ jobTitle: 'Changed', email: 'maya.patel@example.com' })),
+    );
+    expect(EMPLOYEE_SEED.length).toBe(8);
+    expect(EMPLOYEE_SEED[0].jobTitle).toBe('Software Engineer');
+  });
+  it('getById, create and update each emit once and complete', async () => {
+    expect((await firstValueFrom(service.getById(1).pipe(toArray()))).length).toBe(1);
+    expect((await firstValueFrom(service.create(draft()).pipe(toArray()))).length).toBe(1);
+    expect(
+      (
+        await firstValueFrom(
+          service.update(1, draft({ email: 'maya.patel@example.com' })).pipe(toArray()),
+        )
+      ).length,
+    ).toBe(1);
+  });
+  it('the error classes carry fixed messages and their own names', () => {
+    expect(new DuplicateEmailError().message).toBe('Another employee already uses this email.');
+    expect(new DuplicateEmailError().name).toBe('DuplicateEmailError');
+    expect(new EmployeeNotFoundError().message).toBe('Employee not found.');
+    expect(new EmployeeNotFoundError().name).toBe('EmployeeNotFoundError');
   });
 });

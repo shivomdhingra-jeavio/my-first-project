@@ -17,7 +17,13 @@ function settle(fixture: PageFixture): void {
   fixture.detectChanges();
 }
 function createPage(employees$: Observable<Employee[]> = of(seed())) {
-  const service: EmployeeService = { getAll: () => employees$ };
+  const unused = () => throwError(() => new Error('not used'));
+  const service: EmployeeService = {
+    getAll: () => employees$,
+    getById: unused,
+    create: unused,
+    update: unused,
+  };
   TestBed.configureTestingModule({
     imports: [EmployeesPageComponent],
     providers: [provideNoopAnimations(), { provide: EmployeeService, useValue: service }],
