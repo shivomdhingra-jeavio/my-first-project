@@ -1,0 +1,9 @@
+<h1>Add employee</h1>
+<p *ngIf="hasSaveError" role="alert">The employee couldn't be saved. Try again.</p>
+<app-employee-form
+  [employee]="null"
+  [isSaving]="isSaving"
+  [isDuplicateEmail]="isDuplicateEmail"
+  (save)="onSave($event)"
+  (cancel)="onCancel()"
+></app-employee-form>

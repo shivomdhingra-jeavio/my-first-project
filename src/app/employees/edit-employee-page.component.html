@@ -1,0 +1,20 @@
+<h1>Edit employee</h1>
+<ng-container *ngIf="view$ | async as view">
+  <ng-container *ngIf="view.status === 'not-found'">
+    <p>Employee not found</p>
+    <a routerLink="/employees">Go to Employees</a>
+  </ng-container>
+  <p *ngIf="view.status === 'error'" role="alert">
+    The employee couldn't be loaded. Try again later.
+  </p>
+  <ng-container *ngIf="view.status === 'loaded'">
+    <p *ngIf="hasSaveError" role="alert">The employee couldn't be saved. Try again.</p>
+    <app-employee-form
+      [employee]="view.employee"
+      [isSaving]="isSaving"
+      [isDuplicateEmail]="isDuplicateEmail"
+      (save)="onSave($event)"
+      (cancel)="onCancel()"
+    ></app-employee-form>
+  </ng-container>
+</ng-container>

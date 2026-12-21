@@ -110,6 +110,10 @@ export class EmployeeFormComponent implements OnChanges {
     if (this.isSaving) {
       return;
     }
+    // A duplicate-email error comes from the last save, not from the value: Save checks the value afresh.
+    if (this.form.controls.email.hasError('duplicateEmail')) {
+      this.form.controls.email.updateValueAndValidity({ emitEvent: false });
+    }
     const { hireDate, ...rest } = this.form.getRawValue();
     if (this.form.invalid || hireDate === null) {
       this.form.markAllAsTouched();
