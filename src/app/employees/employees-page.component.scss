@@ -20,3 +20,28 @@ table {
 .controls mat-form-field {
   flex: 1 1 200px;
 }
+
+a[routerLink='/employees/new'] {
+  margin-bottom: 16px;
+}
+
+tr.saved-row td {
+  animation: saved-row-fade 3s ease-out;
+}
+
+@keyframes saved-row-fade {
+  from {
+    background-color: #fff3b0;
+  }
+
+  to {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  tr.saved-row td {
+    animation: none;
+    background-color: #fff3b0;
+  }
+}

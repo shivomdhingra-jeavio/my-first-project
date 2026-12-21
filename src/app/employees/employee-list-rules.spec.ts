@@ -5,6 +5,8 @@ import {
   EMPLOYEE_SORT_OPTIONS,
   EmployeeListFilter,
   listDepartments,
+  pageIndexOfEmployee,
+  savedEmployeeIdFrom,
   matchesEmployeeFilter,
   resultCountMessage,
   sortEmployees,
@@ -140,5 +142,43 @@ describe('labels', () => {
     expect(resultCountMessage(0)).toBe('No employees found');
     expect(resultCountMessage(1)).toBe('1 employee found');
     expect(resultCountMessage(8)).toBe('8 employees found');
+  });
+});
+
+describe('saved employee helpers', () => {
+  const idOf = (firstName: string) => EMPLOYEE_SEED.find((e) => e.firstName === firstName)!.id;
+  it('reads a positive whole savedEmployeeId from navigation state', () => {
+    expect(savedEmployeeIdFrom({ savedEmployeeId: 6 })).toBe(6);
+    expect(savedEmployeeIdFrom({ navigationId: 3, savedEmployeeId: 6 })).toBe(6);
+  });
+  it('returns null for anything else', () => {
+    for (const v of [
+      null,
+      undefined,
+      {},
+      { savedEmployeeId: '6' },
+      { savedEmployeeId: 0 },
+      { savedEmployeeId: 1.5 },
+      { savedEmployeeId: -2 },
+      'x',
+    ]) {
+      expect(savedEmployeeIdFrom(v)).withContext(JSON.stringify(v)).toBeNull();
+    }
+  });
+  it('finds the page of an employee in the default order', () => {
+    for (const name of ['Aisha', 'Ethan', 'Liam', 'Lucas', 'Maya']) {
+      expect(pageIndexOfEmployee(EMPLOYEE_SEED, idOf(name), 5))
+        .withContext(name)
+        .toBe(0);
+    }
+    for (const name of ['Noah', 'Olivia', 'Sofia']) {
+      expect(pageIndexOfEmployee(EMPLOYEE_SEED, idOf(name), 5))
+        .withContext(name)
+        .toBe(1);
+    }
+    expect(pageIndexOfEmployee(EMPLOYEE_SEED, idOf('Lucas'), 3)).toBe(1);
+  });
+  it('returns null for an unknown id', () => {
+    expect(pageIndexOfEmployee(EMPLOYEE_SEED, 999, 5)).toBeNull();
   });
 });

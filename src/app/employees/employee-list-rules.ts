@@ -96,3 +96,22 @@ export function resultCountMessage(count: number): string {
   }
   return count === 1 ? '1 employee found' : `${count} employees found`;
 }
+
+/** The id from navigation state shaped { savedEmployeeId: <positive whole number> }, else null. */
+export function savedEmployeeIdFrom(state: unknown): number | null {
+  if (typeof state !== 'object' || state === null) {
+    return null;
+  }
+  const id = (state as { savedEmployeeId?: unknown }).savedEmployeeId;
+  return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
+/** Zero-based page of the employee in the default order (Name A–Z) for the page size, or null when absent. */
+export function pageIndexOfEmployee(
+  employees: readonly Employee[],
+  employeeId: number,
+  pageSize: number,
+): number | null {
+  const index = sortEmployees(employees, DEFAULT_SORT_OPTION).findIndex((e) => e.id === employeeId);
+  return index === -1 ? null : Math.floor(index / pageSize);
+}
