@@ -52,7 +52,9 @@
         <ng-container matColumnDef="name" sticky>
           <th mat-header-cell *matHeaderCellDef mat-sort-header scope="col">Name</th>
           <td mat-cell *matCellDef="let employee">
-            {{ employee.firstName }} {{ employee.lastName }}
+            <a [routerLink]="['/employees', employee.id]"
+              >{{ employee.firstName }} {{ employee.lastName }}</a
+            >
           </td>
         </ng-container>
         <ng-container matColumnDef="email">
@@ -87,6 +89,7 @@
           mat-row
           *matRowDef="let row; columns: displayedColumns"
           [class.saved-row]="row.id === savedEmployeeId"
+          [appRowLink]="['/employees', row.id]"
         ></tr>
         <tr *matNoDataRow>
           <td [attr.colspan]="displayedColumns.length">No employees found</td>

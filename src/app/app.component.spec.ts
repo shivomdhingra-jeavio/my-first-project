@@ -33,7 +33,10 @@ describe('AppComponent', () => {
       providers: [
         provideRouter(routes),
         provideNoopAnimations(),
-        { provide: EmployeeService, useValue: { getAll: () => of([]) } },
+        {
+          provide: EmployeeService,
+          useValue: { getAll: () => of([]), delete: jasmine.createSpy('delete') },
+        },
         { provide: BreakpointObserver, useValue: { observe: () => handset.asObservable() } },
       ],
     });

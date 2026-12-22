@@ -43,7 +43,10 @@ describe('EditEmployeePageComponent', () => {
       providers: [
         provideNoopAnimations(),
         provideRouter([]),
-        { provide: EmployeeService, useValue: { getById, update } },
+        {
+          provide: EmployeeService,
+          useValue: { getById, update, delete: jasmine.createSpy('delete') },
+        },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: convertToParamMap(id === null ? {} : { id }) } },
