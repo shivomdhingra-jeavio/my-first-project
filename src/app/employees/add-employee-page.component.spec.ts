@@ -33,7 +33,7 @@ describe('AddEmployeePageComponent', () => {
       providers: [
         provideNoopAnimations(),
         provideRouter([]),
-        { provide: EmployeeService, useValue: { create } },
+        { provide: EmployeeService, useValue: { create, delete: jasmine.createSpy('delete') } },
       ],
     });
     navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);

@@ -49,6 +49,7 @@ import {
   sortStateFor,
   statusLabel,
 } from './employee-list-rules';
+import { RowLinkDirective } from './row-link.directive';
 
 type EmployeeListView = { status: 'loaded'; departments: string[] } | { status: 'error' };
 
@@ -68,6 +69,7 @@ type EmployeeListView = { status: 'loaded'; departments: string[] } | { status: 
     MatPaginatorModule,
     MatButtonModule,
     RouterLink,
+    RowLinkDirective,
   ],
   templateUrl: './employees-page.component.html',
   styleUrls: ['./employees-page.component.scss'],

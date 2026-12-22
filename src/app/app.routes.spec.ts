@@ -33,7 +33,7 @@ describe('routes', () => {
     expect(heading()).toBe('Employees');
   });
   it('shows Page not found for nested unknown paths, with a query string and fragment', async () => {
-    for (const url of ['/employees/123', '/foo/bar/baz', '/nope?x=1#y']) {
+    for (const url of ['/foo/bar/baz', '/nope?x=1#y']) {
       await harness.navigateByUrl(url);
       expect(heading()).toBe('Page not found');
     }
@@ -61,5 +61,17 @@ describe('routes', () => {
   it('still shows Page not found for /employees/1/edit/extra', async () => {
     await harness.navigateByUrl('/employees/1/edit/extra');
     expect(heading()).toBe('Page not found');
+  });
+  it('shows the Employee details page at /employees/1 with a title that has no name in it', async () => {
+    await harness.navigateByUrl('/employees/1');
+    expect(heading()?.trim()).toBe('Maya Patel');
+    const title = TestBed.inject(Title).getTitle();
+    expect(title).toBe('Employee details | Employee Management');
+    expect(title).not.toContain('Maya');
+  });
+  it('shows "Employee not found" on the details page for /employees/123', async () => {
+    await harness.navigateByUrl('/employees/123');
+    expect(heading()?.trim()).toBe('Employee details');
+    expect(harness.routeNativeElement?.textContent).toContain('Employee not found');
   });
 });

@@ -1,0 +1,44 @@
+<ng-container *ngIf="view$ | async as view">
+  <ng-container *ngIf="view.status === 'loaded'">
+    <h1>{{ view.employee.firstName }} {{ view.employee.lastName }}</h1>
+    <dl class="details">
+      <dt>First name</dt>
+      <dd>{{ view.employee.firstName }}</dd>
+      <dt>Last name</dt>
+      <dd>{{ view.employee.lastName }}</dd>
+      <dt>Email</dt>
+      <dd>{{ view.employee.email }}</dd>
+      <dt>Department</dt>
+      <dd>{{ view.employee.department }}</dd>
+      <dt>Job title</dt>
+      <dd>{{ view.employee.jobTitle }}</dd>
+      <dt>Hire date</dt>
+      <dd>{{ formatHireDate(view.employee.hireDate) }}</dd>
+      <dt>Status</dt>
+      <dd>{{ statusLabel(view.employee.status) }}</dd>
+    </dl>
+    <p *ngIf="hasDeleteError" role="alert">The employee couldn't be deleted. Try again.</p>
+    <div class="actions">
+      <button
+        mat-flat-button
+        color="warn"
+        type="button"
+        [disabled]="isDeleting"
+        (click)="onDelete(view.employee)"
+      >
+        Delete
+      </button>
+      <a mat-button routerLink="/employees">Back to Employees</a>
+    </div>
+  </ng-container>
+  <ng-container *ngIf="view.status !== 'loaded'">
+    <h1>Employee details</h1>
+    <ng-container *ngIf="view.status === 'not-found'">
+      <p>Employee not found</p>
+      <a routerLink="/employees">Go to Employees</a>
+    </ng-container>
+    <p *ngIf="view.status === 'error'" role="alert">
+      The employee couldn't be loaded. Try again later.
+    </p>
+  </ng-container>
+</ng-container>

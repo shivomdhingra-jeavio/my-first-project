@@ -11,6 +11,10 @@ table {
   background: #fff;
 }
 
+tr.row-link {
+  cursor: pointer;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

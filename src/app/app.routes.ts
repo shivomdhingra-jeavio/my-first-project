@@ -15,6 +15,14 @@ export const routes: Routes = [
       import('./employees/add-employee-page.component').then((m) => m.AddEmployeePageComponent),
   },
   {
+    path: 'employees/:id',
+    title: 'Employee details',
+    loadComponent: () =>
+      import('./employees/employee-details-page.component').then(
+        (m) => m.EmployeeDetailsPageComponent,
+      ),
+  },
+  {
     path: 'employees/:id/edit',
     title: 'Edit employee',
     loadComponent: () =>

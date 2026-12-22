@@ -153,4 +153,43 @@ describe('InMemoryEmployeeService', () => {
     expect(new EmployeeNotFoundError().message).toBe('Employee not found.');
     expect(new EmployeeNotFoundError().name).toBe('EmployeeNotFoundError');
   });
+
+  it('delete emits once and completes, and getAll then lists seven employees without id 8', async () => {
+    expect(await firstValueFrom(service.delete(8).pipe(toArray()))).toEqual([undefined]);
+    const [employees] = await emissions(service);
+    expect(employees.length).toBe(7);
+    expect(employees.some((e) => e.id === 8)).toBeFalse();
+  });
+  it('delete of an unknown id errors with EmployeeNotFoundError and changes nothing', async () => {
+    expect(await failure(service.delete(99))).toBeInstanceOf(EmployeeNotFoundError);
+    expect((await emissions(service))[0].length).toBe(8);
+  });
+  it('deleting the same id twice errors the second time', async () => {
+    await firstValueFrom(service.delete(3));
+    expect(await failure(service.delete(3))).toBeInstanceOf(EmployeeNotFoundError);
+    expect((await emissions(service))[0].length).toBe(7);
+  });
+  it('after a delete, getById returns null and update errors with EmployeeNotFoundError', async () => {
+    await firstValueFrom(service.delete(1));
+    expect(await firstValueFrom(service.getById(1))).toBeNull();
+    expect(
+      await failure(service.update(1, draft({ email: 'maya.patel@example.com' }))),
+    ).toBeInstanceOf(EmployeeNotFoundError);
+  });
+  it('never reuses an id: after deleting the newest employee, create gives 9, then 10 after deleting 9', async () => {
+    await firstValueFrom(service.delete(8));
+    expect((await firstValueFrom(service.create(draft()))).id).toBe(9);
+    await firstValueFrom(service.delete(9));
+    const next = await firstValueFrom(service.create(draft({ email: 'other@example.com' })));
+    expect(next.id).toBe(10);
+  });
+  it('delete does nothing until subscribed', async () => {
+    service.delete(1);
+    expect((await emissions(service))[0].length).toBe(8);
+  });
+  it('EMPLOYEE_SEED is unchanged after a delete', async () => {
+    await firstValueFrom(service.delete(8));
+    expect(EMPLOYEE_SEED.length).toBe(8);
+    expect(EMPLOYEE_SEED[7].id).toBe(8);
+  });
 });

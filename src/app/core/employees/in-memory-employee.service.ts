@@ -23,6 +23,8 @@ function toEmployee(id: number, d: EmployeeDraft): Employee {
 export class InMemoryEmployeeService extends EmployeeService {
   // Working copy of the seed for the life of the page (DATA-03: lost on reload, never stored).
   private readonly employees: Employee[] = EMPLOYEE_SEED.map((e) => ({ ...e }));
+  // Never decreases, so a deleted employee's id is not given to someone new.
+  private nextId = EMPLOYEE_SEED.reduce((max, e) => Math.max(max, e.id), 0) + 1;
 
   getAll(): Observable<Employee[]> {
     return defer(() => of(this.employees.map((e) => ({ ...e }))));
@@ -40,7 +42,7 @@ export class InMemoryEmployeeService extends EmployeeService {
       if (this.hasEmail(draft.email)) {
         return throwError(() => new DuplicateEmailError());
       }
-      const id = this.employees.reduce((max, e) => Math.max(max, e.id), 0) + 1;
+      const id = this.nextId++;
       const created = toEmployee(id, draft);
       this.employees.push(created);
       return of({ ...created });
@@ -59,6 +61,17 @@ export class InMemoryEmployeeService extends EmployeeService {
       const updated = toEmployee(id, draft);
       this.employees[index] = updated;
       return of({ ...updated });
+    });
+  }
+
+  delete(id: number): Observable<void> {
+    return defer(() => {
+      const index = this.employees.findIndex((e) => e.id === id);
+      if (index === -1) {
+        return throwError(() => new EmployeeNotFoundError());
+      }
+      this.employees.splice(index, 1);
+      return of(undefined);
     });
   }
 

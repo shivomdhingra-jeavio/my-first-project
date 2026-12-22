@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- test helpers assert elements exist */
 import { ComponentFixture, fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router, UrlTree } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Observable, of, throwError } from 'rxjs';
 import { EMPLOYEE_SEED } from '../core/employees/employee-seed';
@@ -25,6 +25,7 @@ function createPage(employees$: Observable<Employee[]> = of(seed())) {
     getById: unused,
     create: unused,
     update: unused,
+    delete: unused,
   };
   TestBed.configureTestingModule({
     imports: [EmployeesPageComponent],
@@ -353,9 +354,63 @@ describe('EmployeesPageComponent edge cases', () => {
     }));
     it('gives every row an Edit link to /employees/<id>/edit labelled with the name', fakeAsync(() => {
       const { el } = createPage();
-      const link = el.querySelector('tr.mat-mdc-row a')!;
+      const link = el.querySelector('tr.mat-mdc-row td.mat-column-actions a')!;
       expect(link.getAttribute('href')).toBe('/employees/' + idOf('Aisha') + '/edit');
       expect(link.getAttribute('aria-label')).toBe('Edit Aisha Khan');
+    }));
+    const spyOnNavigation = () => {
+      const router = TestBed.inject(Router);
+      return {
+        router,
+        navigate: spyOn(router, 'navigate').and.resolveTo(true),
+        navigateByUrl: spyOn(router, 'navigateByUrl').and.resolveTo(true),
+      };
+    };
+    const firstRowElement = (el: HTMLElement, selector: string) =>
+      el.querySelector('tr.mat-mdc-row')!.querySelector<HTMLElement>(selector)!;
+
+    it("makes each name a link to that employee's details", fakeAsync(() => {
+      const { el } = createPage();
+      const link = firstRowElement(el, 'td.mat-column-name a');
+      expect(text(link)).toBe('Aisha Khan');
+      expect(link.getAttribute('href')).toBe('/employees/' + idOf('Aisha'));
+      expect(
+        Array.from(el.querySelectorAll('td.mat-column-name')).map(
+          (cell) => cell.querySelectorAll('a').length,
+        ),
+      ).toEqual([1, 1, 1, 1, 1]);
+    }));
+    it("clicking a row outside the name and Edit opens that employee's details", fakeAsync(() => {
+      const { el } = createPage();
+      const { navigate } = spyOnNavigation();
+      firstRowElement(el, 'td.mat-column-email').click();
+      expect(navigate).toHaveBeenCalledOnceWith(['/employees', idOf('Aisha')]);
+    }));
+    it("clicking a row's Edit link opens only the Edit page", fakeAsync(() => {
+      const { el } = createPage();
+      const { router, navigate, navigateByUrl } = spyOnNavigation();
+      firstRowElement(el, 'td.mat-column-actions a').click();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(navigateByUrl).toHaveBeenCalledTimes(1);
+      expect(router.serializeUrl(navigateByUrl.calls.mostRecent().args[0] as UrlTree)).toBe(
+        '/employees/' + idOf('Aisha') + '/edit',
+      );
+    }));
+    it('clicking a name link opens details once, through the link only', fakeAsync(() => {
+      const { el } = createPage();
+      const { router, navigate, navigateByUrl } = spyOnNavigation();
+      firstRowElement(el, 'td.mat-column-name a').click();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(navigateByUrl).toHaveBeenCalledTimes(1);
+      expect(router.serializeUrl(navigateByUrl.calls.mostRecent().args[0] as UrlTree)).toBe(
+        '/employees/' + idOf('Aisha'),
+      );
+    }));
+    it('marks every row for the pointer cursor', fakeAsync(() => {
+      const { el } = createPage();
+      const rows = Array.from(el.querySelectorAll('tr.mat-mdc-row'));
+      expect(rows.length).toBe(5);
+      expect(rows.every((row) => row.classList.contains('row-link'))).toBeTrue();
     }));
     it('arriving with the id of an employee on page 2 opens page 2 with that row highlighted', fakeAsync(() => {
       history.replaceState({ savedEmployeeId: idOf('Sofia') }, '');
